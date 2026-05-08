@@ -1,0 +1,128 @@
+import * as vscode from 'vscode';
+import { ComparePathResolver, ResolveResult } from '../utils/ComparePathResolver';
+import { scanMarkers, ScannedMarker } from './MarkerScanner';
+
+export const SHOW_DIFF_COMMAND = 'difflink.showDiff';
+
+/**
+ * Resolves a marker pair into source + destination URIs (or an error message).
+ */
+export interface ResolvedMarker {
+    marker: ScannedMarker;
+    /** Display text for the source side (filename when implicit, raw path otherwise). */
+    sourceLabel: string;
+    /** Display text for the destination side. */
+    destinationLabel: string;
+    /** When `error` is undefined, both URIs are present. */
+    sourceUri?: vscode.Uri;
+    destinationUri?: vscode.Uri;
+    error?: string;
+}
+
+export function resolveMarker(
+    marker: ScannedMarker,
+    document: vscode.TextDocument,
+    resolver: ComparePathResolver,
+): ResolvedMarker {
+    const workspaceFolder = vscode.workspace.getWorkspaceFolder(document.uri);
+    const workspaceRoot = workspaceFolder?.uri.fsPath;
+
+    let sourceResult: ResolveResult;
+    let sourceLabel: string;
+    if (marker.source.length === 0) {
+        // Implicit source: the current document.
+        sourceResult = { kind: 'success', absolutePath: document.uri.fsPath };
+        sourceLabel = document.fileName.split(/[\\/]/).pop() ?? document.fileName;
+    } else {
+        sourceResult = resolver.resolvePath(marker.source, workspaceRoot);
+        sourceLabel = marker.source;
+    }
+
+    const destinationResult = resolver.resolvePath(marker.destination, workspaceRoot);
+    const destinationLabel = marker.destination;
+
+    if (sourceResult.kind === 'error') {
+        return {
+            marker,
+            sourceLabel,
+            destinationLabel,
+            error: sourceResult.message,
+        };
+    }
+    if (destinationResult.kind === 'error') {
+        return {
+            marker,
+            sourceLabel,
+            destinationLabel,
+            error: destinationResult.message,
+        };
+    }
+    return {
+        marker,
+        sourceLabel,
+        destinationLabel,
+        sourceUri: vscode.Uri.file(sourceResult.absolutePath),
+        destinationUri: vscode.Uri.file(destinationResult.absolutePath),
+    };
+}
+
+/**
+ * Provides a clickable CodeLens above each @DiffLink marker line. CodeLens is
+ * VSCode's nearest analogue to IntelliJ's clickable gutter marker.
+ */
+export class CompareCodeLensProvider implements vscode.CodeLensProvider {
+    private readonly _onDidChange = new vscode.EventEmitter<void>();
+    readonly onDidChangeCodeLenses = this._onDidChange.event;
+
+    constructor(private readonly resolver: ComparePathResolver) {}
+
+    refresh(): void {
+        this._onDidChange.fire();
+    }
+
+    provideCodeLenses(
+        document: vscode.TextDocument,
+        _token: vscode.CancellationToken,
+    ): vscode.CodeLens[] {
+        const commentOnly = vscode.workspace
+            .getConfiguration('difflink')
+            .get<boolean>('commentOnly', true);
+
+        const markers = scanMarkers(document.getText(), {
+            languageId: document.languageId,
+            commentOnly,
+        });
+
+        const lenses: vscode.CodeLens[] = [];
+        for (const marker of markers) {
+            const resolved = resolveMarker(marker, document, this.resolver);
+            const range = new vscode.Range(
+                marker.line,
+                marker.startColumn,
+                marker.line,
+                marker.endColumn,
+            );
+
+            if (resolved.error) {
+                lenses.push(
+                    new vscode.CodeLens(range, {
+                        title: `$(error) DiffLink: ${resolved.error}`,
+                        command: '',
+                        tooltip: resolved.error,
+                    }),
+                );
+                continue;
+            }
+
+            lenses.push(
+                new vscode.CodeLens(range, {
+                    title: `$(diff) Compare ${resolved.sourceLabel} ↔ ${resolved.destinationLabel}`,
+                    command: SHOW_DIFF_COMMAND,
+                    tooltip: `Compare ${resolved.sourceLabel} with ${resolved.destinationLabel}`,
+                    arguments: [resolved.sourceUri, resolved.destinationUri],
+                }),
+            );
+        }
+        return lenses;
+    }
+}

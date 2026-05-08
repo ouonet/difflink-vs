@@ -1,0 +1,68 @@
+{
+  "name": "difflink",
+  "displayName": "DiffLink",
+  "description": "Open VSCode diff directly from @DiffLink markers in comments and plain-text files.",
+  "version": "1.0.0",
+  "publisher": "neo",
+  "license": "SEE LICENSE IN LICENSE",
+  "icon": "icon.png",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "diff",
+    "compare",
+    "refactoring",
+    "navigation",
+    "productivity"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ouonet/diffLink.git"
+  },
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "difflink.showDiff",
+        "title": "DiffLink: Show Comparison"
+      }
+    ],
+    "configuration": {
+      "title": "DiffLink",
+      "properties": {
+        "difflink.commentOnly": {
+          "type": "boolean",
+          "default": true,
+          "description": "Only detect @DiffLink markers on lines that look like comments (always true for markdown/plain-text — they are scanned everywhere)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile",
+    "test": "mocha --require ts-node/register \"src/test/**/*.test.ts\"",
+    "package": "vsce package",
+    "publish": "vsce publish"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.6",
+    "@types/node": "^18.19.0",
+    "@types/vscode": "^1.75.0",
+    "@vscode/vsce": "^2.24.0",
+    "chai": "^4.4.1",
+    "@types/chai": "^4.3.11",
+    "mocha": "^10.3.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
+  }
+}
