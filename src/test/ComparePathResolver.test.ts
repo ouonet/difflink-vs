@@ -73,6 +73,24 @@ describe('ComparePathResolver', () => {
         expect(result.kind).to.equal('error');
     });
 
+    it('accepts a git revision target', () => {
+        const result = resolver.resolvePath('git://HEAD~1', tempDir);
+        expect(result.kind).to.equal('git');
+        if (result.kind === 'git') {
+            expect(result.ref).to.equal('HEAD~1');
+        }
+    });
+
+    it('rejects an empty git revision target', () => {
+        const result = resolver.resolvePath('git://', tempDir);
+        expect(result.kind).to.equal('error');
+    });
+
+    it('rejects git revision targets containing a colon payload', () => {
+        const result = resolver.resolvePath('git://HEAD:path/to/file.ts', tempDir);
+        expect(result.kind).to.equal('error');
+    });
+
     it('relative path resolves from workspace root', () => {
         const subdir = path.join(tempDir, 'src');
         fs.mkdirSync(subdir);

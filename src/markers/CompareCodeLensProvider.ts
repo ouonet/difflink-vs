@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { ComparePathResolver, ResolveResult } from '../utils/ComparePathResolver';
+import { resolveGitTarget } from '../utils/GitTargetResolver';
 import { scanMarkers, ScannedMarker } from './MarkerScanner';
 
 export const SHOW_DIFF_COMMAND = 'difflink.showDiff';
@@ -57,13 +58,61 @@ export function resolveMarker(
             error: destinationResult.message,
         };
     }
+    const sourceUri = toUri(sourceResult, document.uri);
+    if (sourceUri.kind === 'error') {
+        return {
+            marker,
+            sourceLabel,
+            destinationLabel,
+            error: sourceUri.message,
+        };
+    }
+
+    const destinationUri = toUri(destinationResult, document.uri);
+    if (destinationUri.kind === 'error') {
+        return {
+            marker,
+            sourceLabel,
+            destinationLabel,
+            error: destinationUri.message,
+        };
+    }
+
     return {
         marker,
         sourceLabel,
         destinationLabel,
-        sourceUri: vscode.Uri.file(sourceResult.absolutePath),
-        destinationUri: vscode.Uri.file(destinationResult.absolutePath),
+        sourceUri: sourceUri.uri,
+        destinationUri: destinationUri.uri,
     };
+}
+
+function toUri(
+    result: Exclude<ResolveResult, { kind: 'error' }>,
+    documentUri: vscode.Uri,
+): { kind: 'success'; uri: vscode.Uri } | { kind: 'error'; message: string } {
+    if (result.kind === 'git') {
+        if (documentUri.scheme !== 'file') {
+            return { kind: 'error', message: 'Git target requires a file-backed document' };
+        }
+
+        const gitTarget = resolveGitTarget(result.ref, documentUri.fsPath);
+        if (gitTarget.kind === 'error') {
+            return gitTarget;
+        }
+
+        return {
+            kind: 'success',
+            uri: documentUri.with({
+                scheme: 'git',
+                query: JSON.stringify({
+                    path: documentUri.fsPath,
+                    ref: result.ref,
+                }),
+            }),
+        };
+    }
+    return { kind: 'success', uri: vscode.Uri.file(result.absolutePath) };
 }
 
 /**

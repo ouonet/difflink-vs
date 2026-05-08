@@ -10,6 +10,7 @@ DiffLink is designed for refactoring and migration workflows where you frequentl
 
 ```text
 // @DiffLink:src/legacy/OldImplementation.ts
+// @DiffLink:git://HEAD~1
 # @DiffLink:/Users/me/project/v1/file.py, /Users/me/project/v2/file.py
 <!-- @DiffLink:docs/old.md, docs/new.md -->
 ```
@@ -18,6 +19,7 @@ DiffLink is designed for refactoring and migration workflows where you frequentl
 
 - **Relative path** (no leading `/`): resolved from the workspace root, e.g. `src/main/file.ts`.
 - **Absolute path** (leading `/` or drive letter): used directly as a filesystem path.
+- **Git revision** (`git://HEAD~1`): compares the current document with the same file at that git ref. The ref must exist in the current git repository, and the current file must exist at that ref.
 - Path traversal (`..`, `~`) and external URLs (`http://`, `file://`) are rejected.
 
 ## Highlights

@@ -4,6 +4,8 @@ import * as vscode from 'vscode';
  * Opens VSCode's built-in diff viewer for the given source and destination URIs.
  * Equivalent to the IntelliJ plugin's CompareActionHandler.navigateToComparison.
  */
+// @DiffLink:src/actions/CompareActionHandler.ts
+// @DiffLink:git://HEAD
 export async function showDiff(
     sourceUri: vscode.Uri,
     destinationUri: vscode.Uri,

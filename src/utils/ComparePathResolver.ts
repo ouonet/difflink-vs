@@ -8,7 +8,9 @@ import * as path from 'path';
  * - Relative path (no leading separator / drive): resolved from the workspace root.
  * - Absolute path (leading "/" on POSIX, or a Windows drive like "C:\"):
  *   used directly as a filesystem path.
- * - Path traversal (".." / "~") is rejected.
+ * - Git revision target ("git://HEAD~1"): syntactically parsed here, then
+ *   resolved and validated by the VSCode layer against the current document path.
+ * - Path traversal (".." / "~") is rejected for filesystem paths.
  * - External URLs ("http", "file://") are rejected.
  *
  * The resolver intentionally has no dependency on `vscode` so it can be unit-tested
@@ -16,6 +18,7 @@ import * as path from 'path';
  */
 export type ResolveResult =
     | { kind: 'success'; absolutePath: string }
+    | { kind: 'git'; ref: string }
     | { kind: 'error'; message: string };
 
 export class ComparePathResolver {
@@ -30,6 +33,10 @@ export class ComparePathResolver {
             return { kind: 'error', message: 'Path cannot be empty' };
         }
 
+        if (trimmedPath.startsWith('git://')) {
+            return this.resolveGitRef(trimmedPath);
+        }
+
         if (trimmedPath.includes('..') || trimmedPath.includes('~')) {
             return { kind: 'error', message: 'Path traversal not allowed' };
         }
@@ -40,7 +47,7 @@ export class ComparePathResolver {
 
         try {
             const absolutePath = this.toAbsolutePath(trimmedPath, workspaceRoot);
-            if (absolutePath.kind === 'error') {
+            if (absolutePath.kind !== 'success') {
                 return absolutePath;
             }
 
@@ -64,6 +71,17 @@ export class ComparePathResolver {
         } catch {
             return { kind: 'error', message: 'Error resolving path: Unknown error' };
         }
+    }
+
+    private resolveGitRef(trimmedPath: string): ResolveResult {
+        const ref = trimmedPath.slice('git://'.length).trim();
+        if (ref.length === 0) {
+            return { kind: 'error', message: 'Git ref cannot be empty' };
+        }
+        if (ref.includes('\0') || ref.includes('\n') || ref.includes('\r') || ref.includes(':')) {
+            return { kind: 'error', message: 'Invalid git ref' };
+        }
+        return { kind: 'git', ref };
     }
 
     private toAbsolutePath(
