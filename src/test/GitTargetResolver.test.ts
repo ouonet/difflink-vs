@@ -61,6 +61,21 @@ describe('GitTargetResolver', () => {
             expect(result.message).to.contain('File not found at git ref');
         }
     });
+
+    it('resolves git revision with colon syntax (e.g., HEAD:src/file.ts)', () => {
+        const filePath = path.join(tempDir, 'src', 'file.ts');
+        const result = resolveGitTarget('HEAD:src/file.ts', filePath);
+        expect(result.kind).to.equal('success');
+        if (result.kind === 'success') {
+            expect(result.relativePath).to.equal('src/file.ts');
+        }
+    });
+
+    it('returns error for invalid ref in colon syntax', () => {
+        const filePath = path.join(tempDir, 'src', 'file.ts');
+        const result = resolveGitTarget('INVALID:src/file.ts', filePath);
+        expect(result.kind).to.equal('error');
+    });
 });
 
 function hasGit(): boolean {

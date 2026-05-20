@@ -1,3 +1,4 @@
+import * as path from 'path';
 import * as vscode from 'vscode';
 import { ComparePathResolver, ResolveResult } from '../utils/ComparePathResolver';
 import { resolveGitTarget } from '../utils/GitTargetResolver';
@@ -101,13 +102,18 @@ function toUri(
             return gitTarget;
         }
 
+        // Extract only the ref part (before colon, if present)
+        // e.g., "HEAD:src/file.ts" -> "HEAD", "HEAD~1" -> "HEAD~1"
+        const refPart = result.ref.split(':')[0];
+        const targetPath = path.join(gitTarget.repositoryRoot, gitTarget.relativePath);
+
         return {
             kind: 'success',
             uri: documentUri.with({
                 scheme: 'git',
                 query: JSON.stringify({
-                    path: documentUri.fsPath,
-                    ref: result.ref,
+                    path: targetPath,
+                    ref: refPart,
                 }),
             }),
         };

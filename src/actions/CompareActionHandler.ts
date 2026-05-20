@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
  * Equivalent to the IntelliJ plugin's CompareActionHandler.navigateToComparison.
  */
 // @DiffLink:src/actions/CompareActionHandler.ts
-// @DiffLink:git://HEAD
+// @DiffLink:git://HEAD:src/actions/CompareActionHandler.ts
 export async function showDiff(
     sourceUri: vscode.Uri,
     destinationUri: vscode.Uri,

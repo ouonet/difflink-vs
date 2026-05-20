@@ -22,6 +22,35 @@ export function resolveGitTarget(ref: string, documentPath: string): GitTargetRe
         return { kind: 'error', message: 'Current document is outside the git repository' };
     }
 
+    // Handle colon syntax (e.g., "HEAD:src/path/to/file.ts")
+    const colonIndex = ref.indexOf(':');
+    if (colonIndex >= 0) {
+        const refPart = ref.substring(0, colonIndex);
+        const filePart = ref.substring(colonIndex + 1);
+
+        // Verify the ref itself exists
+        if (!gitObjectExists(repositoryRoot, `${refPart}^{commit}`)) {
+            return { kind: 'error', message: `Git ref not found: ${refPart}` };
+        }
+
+        // Verify the complete ref:path exists
+        if (!gitObjectExists(repositoryRoot, `${refPart}:${filePart}`)) {
+            return {
+                kind: 'error',
+                message: `File not found at git ref: ${ref}`,
+            };
+        }
+
+        // Extract and validate the path from the colon syntax
+        const pathFromRef = toGitRelativePath(repositoryRoot, path.join(repositoryRoot, filePart));
+        if (!pathFromRef) {
+            return { kind: 'error', message: `Invalid path in git ref: ${filePart}` };
+        }
+
+        return { kind: 'success', repositoryRoot, relativePath: pathFromRef };
+    }
+
+    // Original logic for simple refs (e.g., "HEAD", "HEAD~1")
     if (!gitObjectExists(repositoryRoot, `${ref}^{tree}`)) {
         return { kind: 'error', message: `Git ref not found: ${ref}` };
     }
