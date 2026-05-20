@@ -86,9 +86,9 @@ describe('ComparePathResolver', () => {
         expect(result.kind).to.equal('error');
     });
 
-    it('rejects git revision targets containing a colon payload', () => {
+    it('accepts git revision targets containing a colon payload', () => {
         const result = resolver.resolvePath('git://HEAD:path/to/file.ts', tempDir);
-        expect(result.kind).to.equal('error');
+        expect(result.kind).to.equal('git');
     });
 
     it('relative path resolves from workspace root', () => {

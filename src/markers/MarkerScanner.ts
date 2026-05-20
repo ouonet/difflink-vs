@@ -28,7 +28,7 @@ export interface ScannedMarker extends ParsedMarker {
     matchedText: string;
 }
 
-const MARKER_PATTERN = /@DiffLink:\s*(.+)/;
+const MARKER_PATTERN = /@DiffLink:\s*(.+)/i;
 
 /**
  * Languages where we should match markers anywhere on the line, not only inside
@@ -128,7 +128,8 @@ export function scanMarkers(text: string, options: ScanOptions): ScannedMarker[]
     const out: ScannedMarker[] = [];
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
-        const idx = line.indexOf('@DiffLink:');
+        // 查找 @DiffLink: 的位置，大小写不敏感
+        const idx = line.search(/@difflink:/i);
         if (idx < 0) continue;
 
         if (!isTextual && options.commentOnly) {

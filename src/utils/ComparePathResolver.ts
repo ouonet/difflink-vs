@@ -78,7 +78,8 @@ export class ComparePathResolver {
         if (ref.length === 0) {
             return { kind: 'error', message: 'Git ref cannot be empty' };
         }
-        if (ref.includes('\0') || ref.includes('\n') || ref.includes('\r') || ref.includes(':')) {
+        // 允许冒号，冒号用于 git show <ref>:<path> 语法
+        if (ref.includes('\0') || ref.includes('\n') || ref.includes('\r')) {
             return { kind: 'error', message: 'Invalid git ref' };
         }
         return { kind: 'git', ref };
