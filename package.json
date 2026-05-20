@@ -2,7 +2,7 @@
   "name": "difflink",
   "displayName": "DiffLink",
   "description": "Open VSCode diff directly from @DiffLink markers in comments and plain-text files.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "ouonet",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "icon.png",
